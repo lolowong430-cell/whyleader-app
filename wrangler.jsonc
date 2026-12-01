@@ -1,5 +1,10 @@
 {
   "name": "whyleader-app",
+  "main": "./dist/_worker.js/index.js",
   "compatibility_date": "2026-11-01",
-  "pages_build_output_dir": "./dist"
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "binding": "ASSETS",
+    "directory": "./dist"
+  }
 }
