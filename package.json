@@ -1,14 +1,1 @@
-{
-  "name": "whyleader-app",
-  "type": "module",
-  "version": "1.0.0",
-  "scripts": {
-    "dev": "astro dev",
-    "build": "astro build",
-    "preview": "astro preview"
-  },
-  "dependencies": {
-    "astro": "^5.7.0",
-    "@astrojs/cloudflare": "^12.5.0"
-  }
-}
+{"name":"whyleader-app","type":"module","version":"1.0.0","scripts":{"dev":"astro dev","build":"astro build && node -e \"require(\x27fs\x27).writeFileSync(\x27dist/.assetsignore\x27, \x27_worker.js\\n\x27)\"","preview":"astro preview"},"dependencies":{"astro":"^5.7.0","@astrojs/cloudflare":"^12.5.0"}}
