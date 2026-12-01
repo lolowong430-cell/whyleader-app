@@ -1,0 +1,1 @@
+import fs from 'node:fs'; fs.writeFileSync('dist/.assetsignore', '_worker.js\n');
