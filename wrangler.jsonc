@@ -1,10 +1,1 @@
-{
-  "name": "whyleader-app",
-  "main": "./dist/_worker.js/index.js",
-  "compatibility_date": "2026-11-01",
-  "compatibility_flags": ["nodejs_compat"],
-  "assets": {
-    "binding": "ASSETS",
-    "directory": "./dist"
-  }
-}
+{"name":"whyleader-app","main":"./dist/_worker.js/index.js","compatibility_date":"2026-11-01","compatibility_flags":["nodejs_compat"],"assets":{"binding":"ASSETS","directory":"./dist"}}
