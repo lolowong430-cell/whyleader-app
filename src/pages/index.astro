@@ -1,33 +1,19 @@
 ---
+import { fetchLatestRelease, getAppEnv } from '../lib/github';
+
 export const prerender = false;
 
-let releaseData: any = null;
-try {
-  const res = await fetch(
-    'https://api.github.com/repos/lolowong430-cell/whyleader-app/releases/latest',
-    {
-      headers: {
-        Accept: 'application/vnd.github+json',
-        'User-Agent': 'WhyLeader-App-Portal/1.0',
-      },
-    }
-  );
-  if (res.ok) {
-    const json = await res.json();
-    const apk = (json.assets || []).find((a: any) =>
-      String(a.name || '').toLowerCase().endsWith('.apk')
-    );
-    releaseData = {
-      version: json.tag_name || 'v1.0.0',
-      title: json.name || json.tag_name || 'WhyLeader Android',
-      notes: json.body || '最新穩定版本',
-      publishedAt: json.published_at ? new Date(json.published_at).toLocaleDateString('zh-HK') : '',
-      apkName: apk ? apk.name : null,
-      apkSizeMB: apk ? (apk.size / (1024 * 1024)).toFixed(1) : null,
-      apkUrl: apk ? apk.browser_download_url : null,
-    };
-  }
-} catch (_) {}
+const env = getAppEnv(Astro.locals);
+const bypassCache = Astro.url.searchParams.get('refresh') === '1';
+const { release: releaseData, error: fetchError } = await fetchLatestRelease(
+  env.GITHUB_TOKEN,
+  { bypassCache }
+);
+
+Astro.response.headers.set(
+  'Cache-Control',
+  bypassCache ? 'no-store' : 'public, s-maxage=60, stale-while-revalidate=300'
+);
 ---
 <!doctype html>
 <html lang="zh-HK">
@@ -46,6 +32,7 @@ try {
         align-items: center;
         justify-content: center;
         padding: 24px;
+        box-sizing: border-box;
       }
       .card {
         max-width: 440px;
@@ -53,8 +40,8 @@ try {
         background: #111827;
         border: 1px solid #1f2937;
         border-radius: 20px;
-        padding: 32px 28px;
-        box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+        padding: 32px 28px 24px;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
       }
       .badge {
         display: inline-block;
@@ -103,6 +90,8 @@ try {
         color: #94a3b8;
         display: flex;
         justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
       }
       .notes {
         margin-top: 20px;
@@ -112,6 +101,34 @@ try {
         color: #cbd5e1;
         white-space: pre-line;
         line-height: 1.6;
+      }
+      .error-box {
+        margin-top: 14px;
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: rgba(239, 68, 68, 0.12);
+        border: 1px solid rgba(239, 68, 68, 0.3);
+        color: #fca5a5;
+        font-size: 13px;
+        line-height: 1.5;
+      }
+      .footer {
+        margin-top: 24px;
+        padding-top: 16px;
+        border-top: 1px solid #1f2937;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 12px;
+        color: #64748b;
+      }
+      .footer a {
+        color: #94a3b8;
+        text-decoration: none;
+        transition: color 0.15s;
+      }
+      .footer a:hover {
+        color: #38bdf8;
       }
     </style>
   </head>
@@ -128,7 +145,7 @@ try {
           </a>
           <div class="meta">
             <span>檔案：{releaseData.apkName}</span>
-            <span>{releaseData.apkSizeMB} MB · {releaseData.publishedAt}</span>
+            <span>{releaseData.apkSizeMB} MB · {releaseData.publishedDateHK}</span>
           </div>
           <div class="notes">
             <strong>更新內容：</strong><br />
@@ -136,8 +153,18 @@ try {
           </div>
         </>
       ) : (
-        <a class="btn disabled" href="#">暫未有已發布的 APK 版本</a>
+        <>
+          <a class="btn disabled" href="#">
+            {fetchError ? '暫時無法讀取最新版本' : '暫未有已發布的 APK 版本'}
+          </a>
+          {fetchError && <div class="error-box">{fetchError}</div>}
+        </>
       )}
+
+      <div class="footer">
+        <a href="mailto:info@whyleader.com">info@whyleader.com</a>
+        <a href="/upload">管理員上傳 APK →</a>
+      </div>
     </div>
   </body>
 </html>

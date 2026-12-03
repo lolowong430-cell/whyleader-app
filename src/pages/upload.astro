@@ -1,0 +1,633 @@
+---
+import { fetchLatestRelease, getAppEnv } from '../lib/github';
+
+export const prerender = false;
+
+const env = getAppEnv(Astro.locals);
+const hasAdminPassword = Boolean(env.ADMIN_PASSWORD);
+const hasGithubToken = Boolean(env.GITHUB_TOKEN);
+const isConfigured = hasAdminPassword && hasGithubToken;
+
+const { release: latestRelease } = await fetchLatestRelease(env.GITHUB_TOKEN, {
+  bypassCache: true,
+});
+
+Astro.response.headers.set('Cache-Control', 'no-store');
+---
+<!doctype html>
+<html lang="zh-HK">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>上傳 APK — WhyLeader App Portal</title>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: #000000;
+        background-image: radial-gradient(circle at top, #0b1224 0%, #000000 60%);
+        color: #f8fafc;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px 16px;
+      }
+      .container {
+        width: 100%;
+        max-width: 540px;
+      }
+      .top-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 14px;
+        font-size: 13px;
+      }
+      .back-link {
+        color: #94a3b8;
+        text-decoration: none;
+        transition: color 0.15s;
+      }
+      .back-link:hover { color: #38bdf8; }
+      .card {
+        background: #0b0f19;
+        border: 1px solid #1e293b;
+        border-radius: 20px;
+        padding: 28px 26px;
+        box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55);
+      }
+      .badge {
+        display: inline-block;
+        background: rgba(14, 165, 233, 0.15);
+        color: #38bdf8;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 4px 11px;
+        border-radius: 999px;
+        margin-bottom: 10px;
+      }
+      h1 {
+        margin: 0 0 6px;
+        font-size: 24px;
+        letter-spacing: -0.02em;
+      }
+      .sub {
+        color: #94a3b8;
+        font-size: 13px;
+        margin: 0 0 20px;
+        line-height: 1.5;
+      }
+      .current-box {
+        background: #111827;
+        border: 1px solid #1f2937;
+        border-radius: 12px;
+        padding: 12px 14px;
+        margin-bottom: 20px;
+        font-size: 13px;
+        color: #cbd5e1;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .current-box strong { color: #f8fafc; }
+      .current-box .dim { color: #94a3b8; font-size: 12px; }
+      .warn-box {
+        background: rgba(245, 158, 11, 0.12);
+        border: 1px solid rgba(245, 158, 11, 0.35);
+        color: #fcd34d;
+        border-radius: 12px;
+        padding: 14px 16px;
+        margin-bottom: 20px;
+        font-size: 13px;
+        line-height: 1.6;
+      }
+      .warn-box code {
+        background: rgba(0, 0, 0, 0.35);
+        padding: 2px 6px;
+        border-radius: 5px;
+        color: #fef3c7;
+      }
+      .field {
+        margin-bottom: 16px;
+      }
+      label {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        color: #cbd5e1;
+        margin-bottom: 6px;
+      }
+      .hint {
+        font-weight: 400;
+        color: #64748b;
+        font-size: 12px;
+      }
+      input[type="text"],
+      input[type="password"],
+      textarea {
+        width: 100%;
+        background: #111827;
+        border: 1px solid #334155;
+        border-radius: 10px;
+        color: #f8fafc;
+        font-size: 14px;
+        padding: 10px 12px;
+        font-family: inherit;
+        outline: none;
+        transition: border-color 0.15s;
+      }
+      input[type="text"]:focus,
+      input[type="password"]:focus,
+      textarea:focus {
+        border-color: #38bdf8;
+      }
+      textarea {
+        min-height: 76px;
+        resize: vertical;
+      }
+      .row-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      @media (max-width: 500px) {
+        .row-2 { grid-template-columns: 1fr; }
+      }
+      .checkbox-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        color: #94a3b8;
+        margin-top: 8px;
+        cursor: pointer;
+        user-select: none;
+      }
+      .checkbox-row input {
+        width: 15px;
+        height: 15px;
+        accent-color: #0284c7;
+      }
+      .dropzone {
+        border: 2px dashed #334155;
+        border-radius: 14px;
+        padding: 24px 16px;
+        text-align: center;
+        background: #111827;
+        cursor: pointer;
+        transition: border-color 0.15s, background 0.15s;
+      }
+      .dropzone:hover,
+      .dropzone.dragover {
+        border-color: #38bdf8;
+        background: rgba(14, 165, 233, 0.08);
+      }
+      .dropzone-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: #e2e8f0;
+        margin-bottom: 4px;
+      }
+      .dropzone-sub {
+        font-size: 12px;
+        color: #94a3b8;
+      }
+      .file-selected {
+        margin-top: 10px;
+        font-size: 13px;
+        color: #38bdf8;
+        font-weight: 600;
+        word-break: break-all;
+      }
+      .btn {
+        width: 100%;
+        background: #0284c7;
+        color: #ffffff;
+        border: none;
+        border-radius: 12px;
+        padding: 14px 20px;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.15s, opacity 0.15s;
+        margin-top: 6px;
+      }
+      .btn:hover:not(:disabled) { background: #0369a1; }
+      .btn:disabled {
+        background: #334155;
+        color: #94a3b8;
+        cursor: not-allowed;
+      }
+      .progress-wrap {
+        display: none;
+        margin-top: 16px;
+      }
+      .progress-wrap.show { display: block; }
+      .progress-label {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        color: #cbd5e1;
+        margin-bottom: 6px;
+      }
+      .progress-track {
+        width: 100%;
+        height: 8px;
+        background: #1e293b;
+        border-radius: 999px;
+        overflow: hidden;
+      }
+      .progress-bar {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, #0284c7, #38bdf8);
+        transition: width 0.15s ease;
+      }
+      .alert {
+        display: none;
+        margin-top: 16px;
+        padding: 14px 16px;
+        border-radius: 12px;
+        font-size: 13px;
+        line-height: 1.6;
+        word-break: break-word;
+      }
+      .alert.show { display: block; }
+      .alert.error {
+        background: rgba(239, 68, 68, 0.12);
+        border: 1px solid rgba(239, 68, 68, 0.35);
+        color: #fca5a5;
+      }
+      .alert.success {
+        background: rgba(16, 185, 129, 0.12);
+        border: 1px solid rgba(16, 185, 129, 0.35);
+        color: #6ee7b7;
+      }
+      .alert a {
+        color: #38bdf8;
+        text-decoration: underline;
+      }
+      .success-actions {
+        margin-top: 10px;
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="top-bar">
+        <a class="back-link" href="/?refresh=1">← 返回下載頁</a>
+        <span style="color:#64748b;">app.whyleader.com</span>
+      </div>
+
+      <div class="card">
+        <div class="badge">WhyLeader Release Manager</div>
+        <h1>上傳新版本 APK</h1>
+        <p class="sub">
+          直接從瀏覽器串流上傳 Android APK 並自動發佈至 GitHub Releases，完成後首頁與 <code>/api/version</code> 會即時同步。
+        </p>
+
+        <div class="current-box">
+          {latestRelease && latestRelease.apkName ? (
+            <>
+              <div>
+                <div class="dim">目前線上最新版本</div>
+                <strong>{latestRelease.version} · {latestRelease.apkName}</strong>
+              </div>
+              <div class="dim">{latestRelease.apkSizeMB} MB · {latestRelease.publishedDateHK}</div>
+            </>
+          ) : (
+            <div class="dim">目前未有已發布的 APK 版本</div>
+          )}
+        </div>
+
+        {!isConfigured && (
+          <div class="warn-box">
+            <strong>尚未完成伺服器密鑰設定：</strong><br />
+            請到 Cloudflare Dashboard → Workers &amp; Pages → <code>whyleader-app</code> → Settings → Variables and Secrets，新增以下 Secret：
+            <ul style="margin:6px 0 0 18px;padding:0;">
+              {!hasAdminPassword && (
+                <li><code>ADMIN_PASSWORD</code>：你自訂的管理員上傳密碼</li>
+              )}
+              {!hasGithubToken && (
+                <li><code>GITHUB_TOKEN</code>：GitHub Fine-Grained Token（授權 <code>lolowong430-cell/whyleader-app</code> 的 <strong>Contents: Read and write</strong>）</li>
+              )}
+            </ul>
+          </div>
+        )}
+
+        <form id="uploadForm">
+          <div class="field">
+            <label for="password">管理員密碼</label>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              placeholder="輸入 Cloudflare Secret 設定的 ADMIN_PASSWORD"
+              required
+            />
+            <label class="checkbox-row">
+              <input id="rememberPw" type="checkbox" checked />
+              <span>於目前分頁記住密碼（關閉分頁後自動清除）</span>
+            </label>
+          </div>
+
+          <div class="row-2">
+            <div class="field">
+              <label for="tag">版本標籤（Tag）</label>
+              <input
+                id="tag"
+                name="tag"
+                type="text"
+                placeholder="例如 v1.0.1"
+                required
+              />
+            </div>
+            <div class="field">
+              <label for="title">顯示標題 <span class="hint">（選填）</span></label>
+              <input
+                id="title"
+                name="title"
+                type="text"
+                placeholder="例如 WhyLeader v1.0.1"
+              />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="notes">更新內容 <span class="hint">（選填）</span></label>
+            <textarea
+              id="notes"
+              name="notes"
+              placeholder="輸入今次版本更新重點，會顯示於下載頁..."
+            ></textarea>
+            <label class="checkbox-row">
+              <input id="overwrite" type="checkbox" />
+              <span>覆蓋同名版本（若該 Tag 已存在，替換其 APK）</span>
+            </label>
+          </div>
+
+          <div class="field">
+            <label>選擇 Android APK 檔案 <span class="hint">（上限 100 MB）</span></label>
+            <div class="dropzone" id="dropzone">
+              <div class="dropzone-title">點擊選擇或拖放 .apk 檔案到此處</div>
+              <div class="dropzone-sub">支援直傳串流上傳，不佔用 Worker 記憶體</div>
+              <div class="file-selected" id="fileLabel"></div>
+            </div>
+            <input
+              id="fileInput"
+              type="file"
+              accept=".apk,application/vnd.android.package-archive"
+              style="display:none;"
+            />
+          </div>
+
+          <button class="btn" id="submitBtn" type="submit" disabled={!isConfigured}>
+            上傳並發佈 APK
+          </button>
+        </form>
+
+        <div class="progress-wrap" id="progressWrap">
+          <div class="progress-label">
+            <span id="progressStatus">準備中...</span>
+            <span id="progressPct">0%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-bar" id="progressBar"></div>
+          </div>
+        </div>
+
+        <div class="alert error" id="errorBox"></div>
+        <div class="alert success" id="successBox"></div>
+      </div>
+    </div>
+
+    <script is:inline>
+      const form = document.getElementById('uploadForm');
+      const passwordInput = document.getElementById('password');
+      const rememberPw = document.getElementById('rememberPw');
+      const tagInput = document.getElementById('tag');
+      const titleInput = document.getElementById('title');
+      const notesInput = document.getElementById('notes');
+      const overwriteInput = document.getElementById('overwrite');
+      const dropzone = document.getElementById('dropzone');
+      const fileInput = document.getElementById('fileInput');
+      const fileLabel = document.getElementById('fileLabel');
+      const submitBtn = document.getElementById('submitBtn');
+      const progressWrap = document.getElementById('progressWrap');
+      const progressStatus = document.getElementById('progressStatus');
+      const progressPct = document.getElementById('progressPct');
+      const progressBar = document.getElementById('progressBar');
+      const errorBox = document.getElementById('errorBox');
+      const successBox = document.getElementById('successBox');
+
+      const MAX_BYTES = 100 * 1024 * 1024;
+      let selectedFile = null;
+
+      try {
+        const saved = sessionStorage.getItem('whyleader_admin_pw');
+        if (saved) passwordInput.value = saved;
+      } catch (_) {}
+
+      function showError(msg) {
+        errorBox.textContent = msg;
+        errorBox.classList.add('show');
+        successBox.classList.remove('show');
+      }
+
+      function clearAlerts() {
+        errorBox.classList.remove('show');
+        successBox.classList.remove('show');
+      }
+
+      function setProgress(pct, statusText) {
+        progressWrap.classList.add('show');
+        const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+        progressBar.style.width = clamped + '%';
+        progressPct.textContent = clamped + '%';
+        progressStatus.textContent = statusText;
+      }
+
+      function handleFile(file) {
+        clearAlerts();
+        if (!file) return;
+        if (!file.name.toLowerCase().endsWith('.apk')) {
+          selectedFile = null;
+          fileLabel.textContent = '';
+          showError('只接受 .apk 檔案，請重新選擇。');
+          return;
+        }
+        const mb = (file.size / (1024 * 1024)).toFixed(2);
+        selectedFile = file;
+        fileLabel.textContent = `已選擇：${file.name}（${mb} MB）`;
+        if (file.size > MAX_BYTES) {
+          showError(`檔案大小為 ${mb} MB，超過 Cloudflare 單次 100 MB 上限。請改為直接到 GitHub Releases 上傳。`);
+        }
+      }
+
+      dropzone.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) handleFile(e.target.files[0]);
+      });
+      dropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropzone.classList.add('dragover');
+      });
+      dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+      dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('dragover');
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+          handleFile(e.dataTransfer.files[0]);
+        }
+      });
+
+      function streamUploadApk(releaseId, filename, publish, password, file) {
+        return new Promise((resolve, reject) => {
+          const xhr = new XMLHttpRequest();
+          const params = new URLSearchParams({
+            releaseId: String(releaseId),
+            filename,
+            publish: publish ? '1' : '0',
+          });
+          xhr.open('POST', '/api/release/upload?' + params.toString(), true);
+          xhr.setRequestHeader('X-Admin-Password', password);
+          xhr.setRequestHeader('Content-Type', 'application/vnd.android.package-archive');
+
+          xhr.upload.onprogress = (ev) => {
+            if (ev.lengthComputable) {
+              const pct = (ev.loaded / ev.total) * 92 + 5;
+              const loadedMB = (ev.loaded / (1024 * 1024)).toFixed(1);
+              const totalMB = (ev.total / (1024 * 1024)).toFixed(1);
+              if (ev.loaded >= ev.total) {
+                setProgress(97, '上傳完成，正在發佈 GitHub Release...');
+              } else {
+                setProgress(pct, `正在上傳 APK（${loadedMB} / ${totalMB} MB）...`);
+              }
+            }
+          };
+
+          xhr.onload = () => {
+            let data = null;
+            try {
+              data = JSON.parse(xhr.responseText);
+            } catch (_) {}
+            if (xhr.status >= 200 && xhr.status < 300 && data && data.ok) {
+              resolve(data);
+            } else {
+              reject(new Error((data && data.error) || `上傳失敗（HTTP ${xhr.status}）`));
+            }
+          };
+
+          xhr.onerror = () => reject(new Error('網絡連線中斷，上傳未完成。'));
+          xhr.onabort = () => reject(new Error('上傳已取消。'));
+          xhr.send(file);
+        });
+      }
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        clearAlerts();
+
+        const password = passwordInput.value.trim();
+        const tag = tagInput.value.trim();
+        const title = titleInput.value.trim();
+        const notes = notesInput.value.trim();
+        const overwrite = overwriteInput.checked;
+
+        if (!password) return showError('請輸入管理員密碼。');
+        if (!tag) return showError('請輸入版本標籤（例如 v1.0.1）。');
+        if (!selectedFile) return showError('請先選擇要上傳的 .apk 檔案。');
+        if (selectedFile.size > MAX_BYTES) {
+          return showError('檔案超過 100 MB 上限，請改用 GitHub Releases 頁面上傳。');
+        }
+
+        try {
+          if (rememberPw.checked) {
+            sessionStorage.setItem('whyleader_admin_pw', password);
+          } else {
+            sessionStorage.removeItem('whyleader_admin_pw');
+          }
+        } catch (_) {}
+
+        submitBtn.disabled = true;
+        setProgress(3, '步驟 1/2：正在建立 GitHub Release 草稿...');
+
+        try {
+          const step1Res = await fetch('/api/release', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Admin-Password': password,
+            },
+            body: JSON.stringify({ tag, title, notes, overwrite }),
+          });
+
+          const step1Data = await step1Res.json().catch(() => ({}));
+          if (!step1Res.ok || !step1Data.ok) {
+            throw new Error(step1Data.error || `建立 Release 失敗（HTTP ${step1Res.status}）`);
+          }
+
+          setProgress(5, '步驟 2/2：開始串流上傳 APK...');
+          const result = await streamUploadApk(
+            step1Data.releaseId,
+            selectedFile.name,
+            Boolean(step1Data.publishAfterUpload),
+            password,
+            selectedFile
+          );
+
+          setProgress(100, '發佈完成！');
+          const sizeMB = (Number(result.apkSizeBytes || 0) / (1024 * 1024)).toFixed(2);
+          successBox.replaceChildren();
+          const strong = document.createElement('strong');
+          strong.textContent = '發佈成功！';
+          const info = document.createElement('div');
+          info.style.marginTop = '4px';
+          info.textContent = `版本：${result.tag || tag} · 檔案：${result.apkName}（${sizeMB} MB）`;
+          const actions = document.createElement('div');
+          actions.className = 'success-actions';
+
+          const viewLink = document.createElement('a');
+          viewLink.href = '/?refresh=1';
+          viewLink.textContent = '前往下載頁檢視 →';
+          actions.appendChild(viewLink);
+
+          if (typeof result.apkUrl === 'string' && result.apkUrl.startsWith('https://')) {
+            const dlLink = document.createElement('a');
+            dlLink.href = result.apkUrl;
+            dlLink.target = '_blank';
+            dlLink.rel = 'noopener';
+            dlLink.textContent = '直接下載 APK';
+            actions.appendChild(dlLink);
+          }
+
+          if (typeof result.htmlUrl === 'string' && result.htmlUrl.startsWith('https://')) {
+            const ghLink = document.createElement('a');
+            ghLink.href = result.htmlUrl;
+            ghLink.target = '_blank';
+            ghLink.rel = 'noopener';
+            ghLink.textContent = '查看 GitHub Release';
+            actions.appendChild(ghLink);
+          }
+
+          successBox.append(strong, info, actions);
+          successBox.classList.add('show');
+        } catch (err) {
+          progressWrap.classList.remove('show');
+          showError(err && err.message ? err.message : '上傳過程發生未知錯誤。');
+        } finally {
+          submitBtn.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>

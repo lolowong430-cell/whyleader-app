@@ -1,60 +1,50 @@
 import type { APIRoute } from 'astro';
+import { fetchLatestRelease, getAppEnv, jsonResponse } from '../../lib/github';
 
 export const prerender = false;
 
-export const GET: APIRoute = async () => {
-  try {
-    const res = await fetch(
-      'https://api.github.com/repos/lolowong430-cell/whyleader-app/releases/latest',
+export const GET: APIRoute = async ({ locals, url }) => {
+  const env = getAppEnv(locals);
+  const bypassCache = url.searchParams.get('refresh') === '1';
+
+  const { release, error, status } = await fetchLatestRelease(env.GITHUB_TOKEN, {
+    bypassCache,
+  });
+
+  if (status === 404 || (!release && !error)) {
+    return jsonResponse(
+      { status: 'no_release', version: '0.0.0', apkUrl: null },
+      200,
       {
-        headers: {
-          Accept: 'application/vnd.github+json',
-          'User-Agent': 'WhyLeader-App-Updater/1.0',
-        },
+        'Cache-Control': bypassCache ? 'no-store' : 'public, s-maxage=60, stale-while-revalidate=60',
       }
-    );
-
-    if (!res.ok) {
-      return new Response(
-        JSON.stringify({ status: 'no_release', version: '0.0.0', apkUrl: null }),
-        {
-          status: 200,
-          headers: {
-            'Content-Type': 'application/json',
-            'Cache-Control': 'public, s-maxage=300',
-          },
-        }
-      );
-    }
-
-    const release = await res.json();
-    const apkAsset = (release.assets || []).find((a: any) =>
-      String(a.name || '').toLowerCase().endsWith('.apk')
-    );
-
-    return new Response(
-      JSON.stringify({
-        status: 'ok',
-        version: release.tag_name || 'v1.0.0',
-        name: release.name || release.tag_name,
-        notes: release.body || '',
-        publishedAt: release.published_at,
-        apkName: apkAsset ? apkAsset.name : null,
-        apkSizeBytes: apkAsset ? apkAsset.size : 0,
-        apkUrl: apkAsset ? apkAsset.browser_download_url : null,
-      }),
-      {
-        status: 200,
-        headers: {
-          'Content-Type': 'application/json',
-          'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=60',
-        },
-      }
-    );
-  } catch (err: any) {
-    return new Response(
-      JSON.stringify({ status: 'error', message: err?.message || String(err) }),
-      { status: 500, headers: { 'Content-Type': 'application/json' } }
     );
   }
+
+  if (error || !release) {
+    return jsonResponse(
+      { status: 'error', message: error || 'Failed to fetch release' },
+      502,
+      { 'Cache-Control': 'no-store' }
+    );
+  }
+
+  return jsonResponse(
+    {
+      status: 'ok',
+      version: release.version,
+      name: release.title,
+      notes: release.notes,
+      publishedAt: release.publishedAt,
+      apkName: release.apkName,
+      apkSizeBytes: release.apkSizeBytes,
+      apkUrl: release.apkUrl,
+    },
+    200,
+    {
+      'Cache-Control': bypassCache
+        ? 'no-store'
+        : 'public, s-maxage=60, stale-while-revalidate=60',
+    }
+  );
 };
